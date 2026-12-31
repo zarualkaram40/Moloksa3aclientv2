@@ -1,4 +1,3 @@
-
 name: Build Moloksa3a Client
 
 on:
@@ -24,18 +23,29 @@ jobs:
           mkdir source
           unzip -o moloksa3aclient-source.zip -d source
 
-      - name: Find Gradle project
-        run: |
-          find source -name gradlew -type f
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
 
       - name: Build
         run: |
-          chmod +x source/moloksa3aclient-source/gradlew
-          source/moloksa3aclient-source/gradlew -p source/moloksa3aclient-source build --no-daemon
+          FILE=$(find source -name 'settings.gradle*' -o -name 'build.gradle*' | awk '{print length, $0}' | sort -n | head -n 1 | cut -d' ' -f2-)
+          if [ -z "$FILE" ]; then
+            echo "Ma kayn 7ta projet Gradle f ZIP"
+            find source | head -n 50
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          if [ -f "$DIR/gradlew" ]; then
+            bash "$DIR/gradlew" -p "$DIR" build --no-daemon
+          else
+            gradle -p "$DIR" build --no-daemon
+          fi
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: moloksa3aclient
-          path: source/moloksa3aclient-source/build/libs/*.jar
+          path: source/**/build/libs/*.jar
           if-no-files-found: error
