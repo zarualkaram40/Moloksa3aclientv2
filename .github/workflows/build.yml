@@ -1,0 +1,41 @@
+
+name: Build Moloksa3a Client
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Extract ZIP
+        run: |
+          mkdir source
+          unzip -o moloksa3aclient-source.zip -d source
+
+      - name: Find Gradle project
+        run: |
+          find source -name gradlew -type f
+
+      - name: Build
+        run: |
+          chmod +x source/moloksa3aclient-source/gradlew
+          source/moloksa3aclient-source/gradlew -p source/moloksa3aclient-source build --no-daemon
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: moloksa3aclient
+          path: source/moloksa3aclient-source/build/libs/*.jar
+          if-no-files-found: error
